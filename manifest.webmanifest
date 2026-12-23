@@ -1,0 +1,17 @@
+{
+  "name": "Boletim Diário de Tráfego - CREDE 18",
+  "short_name": "Boletim",
+  "description": "Registro de viagens do motorista - CREDE 18 Crato",
+  "lang": "pt-BR",
+  "start_url": "./index.html#/home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#00A85A",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

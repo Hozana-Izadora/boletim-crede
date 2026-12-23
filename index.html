@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#00A85A">
+  <meta name="description" content="Boletim Diário de Tráfego - CREDE 18 Crato">
+  <title>Boletim de Tráfego</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topo" id="topo">
+    <img src="img/brasao.png" alt="Brasão do Ceará" class="topo-brasao">
+    <div class="topo-texto">
+      <strong>Boletim de Tráfego</strong>
+      <span>CREDE 18 · Crato</span>
+    </div>
+    <span class="topo-offline" id="statusOffline" hidden>offline</span>
+  </header>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <nav class="nav" id="nav">
+    <a href="#/home" data-rota="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Início</span>
+    </a>
+    <a href="#/viagem/nova" data-rota="viagem" class="nav-mais">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>
+      <span>Viagem</span>
+    </a>
+    <a href="#/mes" data-rota="mes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Mês</span>
+    </a>
+    <a href="#/config" data-rota="config">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Perfil</span>
+    </a>
+  </nav>
+
+  <div class="ondas" aria-hidden="true">
+    <svg viewBox="0 0 400 40" preserveAspectRatio="none">
+      <path d="M0 40 C80 5 170 5 260 40 Z" fill="#FCDC4A" opacity=".85"/>
+      <path d="M120 40 C200 18 260 18 330 40 Z" fill="#FBB900" opacity=".7"/>
+      <path d="M180 40 C260 12 340 2 400 22 V40 Z" fill="#3CC84A" opacity=".8"/>
+    </svg>
+  </div>
+
+  <dialog id="modal" class="modal"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="atualizar" class="atualizar" hidden>
+    Nova versão disponível. <button type="button" id="btnAtualizar">Atualizar</button>
+  </div>
+
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

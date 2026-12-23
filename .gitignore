@@ -1,0 +1,9 @@
+# Fotos do modelo em papel (uso pessoal, não publicar)
+img/modelo.jpeg
+img/modelo-verso.jpeg
+
+# Sistema / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.claude/
