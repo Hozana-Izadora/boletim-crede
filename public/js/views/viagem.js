@@ -24,6 +24,7 @@ export async function render(el, id, params) {
   };
 
   const ativos = veiculos.filter((x) => x.ativo !== false);
+  const agendado = nova && params.get('agenda') ? await db.get('agenda', params.get('agenda')) : null;
   if (nova) {
     const ultima = todas[todas.length - 1];
     const sugerido = [params.get('veiculo'), ultima?.veiculoId]
@@ -38,6 +39,14 @@ export async function render(el, id, params) {
       kmChegada: null,
       horaChegada: '',
     };
+    if (agendado) {
+      // começa a viagem a partir da agenda: data, horário e trajeto já vêm preenchidos
+      v.agendaId = agendado.id;
+      v.data = agendado.data || v.data;
+      v.horaSaida = agendado.horaSaida || v.horaSaida;
+      v.localSaida = agendado.localSaida || v.localSaida;
+      v.destino = agendado.destino || '';
+    }
   } else if (params.get('chegada') && !v.horaChegada) {
     v = { ...v, horaChegada: agoraHora() };
   }
@@ -48,7 +57,8 @@ export async function render(el, id, params) {
 
   el.innerHTML = `
     <h1>${nova ? 'Nova viagem' : 'Editar viagem'}</h1>
-    <p class="sub">${nova ? 'Preencha a saída agora e a chegada quando voltar.' : 'Altere o que precisar e toque em Salvar.'}</p>
+    <p class="sub">${agendado ? `Da agenda: ${esc(agendado.destino || '')}. Confira os dados e salve.`
+      : nova ? 'Preencha a saída agora e a chegada quando voltar.' : 'Altere o que precisar e toque em Salvar.'}</p>
     <form id="fViagem" class="card" novalidate autocomplete="off">
       <div class="secao-form">Veículo</div>
       <div class="chips chips-veiculo" role="radiogroup" id="cVeiculo">
@@ -175,7 +185,7 @@ export async function render(el, id, params) {
       destino: f.destino.value.trim(),
       kmChegada: numOuNull(f.kmChegada.value),
       horaChegada: f.horaChegada.value,
-      atualizadoEm: new Date().toISOString(),
+      agendaId: v.agendaId || null,
     };
     await db.put('viagens', registro);
     toast(nova ? 'Viagem registrada!' : 'Viagem atualizada!');

@@ -138,3 +138,17 @@ export async function compartilharOuBaixar(blob, nome, titulo) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   return 'baixado';
 }
+
+/** Nome comparável: minúsculas, sem acentos, espaços simples (igual ao servidor) */
+export function normalizarNome(nome) {
+  return String(nome || '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** A viagem da agenda é minha? Pelo cadastro (motoristaId) ou pelo nome */
+export function ehMinha(item, perfil) {
+  if (!item || !perfil) return false;
+  if (item.motoristaId && perfil.usuarioId) return item.motoristaId === perfil.usuarioId;
+  return !!item.motoristaNome && normalizarNome(item.motoristaNome) === normalizarNome(perfil.nome);
+}

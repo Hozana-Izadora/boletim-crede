@@ -1,7 +1,8 @@
 import * as db from '../db.js';
 import { esc, toast, dataBR } from '../utils.js';
 import { exportarBackup, lerBackup, restaurarBackup } from '../backup.js';
-import { confirmar, VERSAO, navegar } from '../app.js';
+import { confirmar, VERSAO, navegar, sair } from '../app.js';
+import { estado } from '../sync.js';
 import { icone, descricao, abrirFormVeiculo } from '../veiculos.js';
 
 export async function render(el) {
@@ -12,14 +13,17 @@ export async function render(el) {
 
   el.innerHTML = `
     <h1>Perfil e veículos</h1>
-    <p class="sub">Seus dados ficam salvos neste celular.</p>
+    <p class="sub">Seus dados ficam no celular e são guardados no servidor quando há internet.</p>
 
-    <form class="card" id="fPerfil" novalidate>
+    <section class="card">
       <h2>Motorista</h2>
-      <div class="campo"><label for="nome">Nome completo</label>
-        <input type="text" id="nome" required autocomplete="name" value="${esc(perfil?.nome || '')}"></div>
-      <button type="submit" class="btn">Salvar nome</button>
-    </form>
+      <p style="margin:0 0 4px;font-size:19px"><b>${esc(perfil?.nome || '')}</b></p>
+      <p class="sub" style="margin:0 0 12px">É por este nome que suas viagens são identificadas na agenda.</p>
+      <p class="sub" style="margin:0 0 12px">${estado.pendentes
+        ? `↻ ${estado.pendentes} alteração(ões) aguardando internet para enviar.`
+        : `✓ Tudo sincronizado${estado.ultima ? ` às ${new Date(estado.ultima).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}.`}</p>
+      <button type="button" class="btn btn-sec" id="btnSair">Sair deste celular</button>
+    </section>
 
     <section class="card">
       <div class="card-titulo"><h2>Meus veículos</h2>
@@ -36,16 +40,16 @@ export async function render(el) {
     </section>
 
     <section class="card">
-      <h2>☁️ Backup no Google Drive</h2>
+      <h2>💾 Cópia em arquivo (opcional)</h2>
       <p class="sub" style="margin-bottom:12px">
-        Toque em <b>Fazer backup</b> e escolha <b>Drive</b> no menu de compartilhar.
-        Para recuperar (ex.: celular novo), use <b>Restaurar backup</b> e escolha o arquivo salvo.
+        Seus dados já ficam no servidor. Se quiser uma cópia extra, toque em <b>Fazer backup</b> e escolha <b>Drive</b>.
+        <b>Importar backup</b> traz os dados de um arquivo (por exemplo, do app antigo) e envia ao servidor.
       </p>
       <p style="margin:0 0 12px">Último backup: <b>${ultimoBackup ? dataBR(ultimoBackup.slice(0, 10)) : 'nunca'}</b>
-        · ${viagens.length} viagens no celular</p>
+        · ${viagens.length} viagens</p>
       <div class="btns">
         <button type="button" class="btn" id="btnBackup">Fazer backup</button>
-        <button type="button" class="btn btn-sec" id="btnRestaurar">Restaurar backup</button>
+        <button type="button" class="btn btn-sec" id="btnRestaurar">Importar backup</button>
         <input type="file" id="arqBackup" accept=".json,application/json" hidden>
       </div>
     </section>
@@ -53,13 +57,9 @@ export async function render(el) {
     <p class="versao">Boletim Diário de Tráfego · CREDE 18 Crato · v${VERSAO}</p>
   `;
 
-  el.querySelector('#fPerfil').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const nome = el.querySelector('#nome').value.trim();
-    if (!nome) { toast('Informe seu nome', 'erro'); return; }
-    await db.salvarPerfil({ nome });
-    toast('Nome salvo!');
-    render(el);
+  el.querySelector('#btnSair').addEventListener('click', async () => {
+    if (await confirmar('Sair deste celular?',
+      'Os dados ficam guardados no servidor. Para voltar, entre com seu nome e PIN.', 'Sair')) sair();
   });
 
   el.querySelector('#novoVeiculo').addEventListener('click', () => abrirFormVeiculo(null, () => render(el)));
@@ -93,14 +93,14 @@ export async function render(el) {
     try {
       const { json, resumo } = await lerBackup(file);
       const ok = await confirmar(
-        'Substituir todos os dados?',
+        'Importar backup?',
         `Backup de ${resumo.geradoEm ? dataBR(resumo.geradoEm.slice(0, 10)) : 'data desconhecida'}
          com ${resumo.viagens} viagens${resumo.motorista ? ` (${esc(resumo.motorista)})` : ''}.
-         Os dados atuais deste celular serão apagados.`,
-        'Restaurar');
+         Os registros do arquivo serão juntados aos seus e enviados ao servidor.`,
+        'Importar');
       if (!ok) return;
       await restaurarBackup(json);
-      toast('Backup restaurado!');
+      toast('Backup importado!');
       navegar('#/home');
     } catch (err) {
       toast(err.message || 'Erro ao restaurar', 'erro');

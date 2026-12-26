@@ -40,11 +40,27 @@ export async function lerBackup(file) {
   };
 }
 
+/** Junta os registros do arquivo aos atuais; tudo vai para a fila de envio ao servidor */
 export async function restaurarBackup(json) {
   const dados = { ...json.dados };
-  // mantém a data do último backup como a do arquivo restaurado
-  dados.config = (dados.config || []).filter((c) => c.chave !== 'ultimoBackup');
-  dados.config.push({ chave: 'ultimoBackup', valor: json.geradoEm || new Date().toISOString() });
-  await db.substituirTudo(dados);
+  // veículo do arquivo com a mesma placa de um já cadastrado: usa o cadastrado
+  const porPlaca = new Map((await db.getAll('veiculos')).map((v) => [v.placa, v.id]));
+  const troca = {};
+  dados.veiculos = (dados.veiculos || []).filter((v) => {
+    const id = porPlaca.get(v.placa);
+    if (id && id !== v.id) { troca[v.id] = id; return false; }
+    return true;
+  });
+  const novoId = (vid) => troca[vid] || vid;
+  for (const s of ['viagens', 'abastecimentos', 'oleo']) {
+    dados[s] = (dados[s] || []).map((r) => (r.veiculoId ? { ...r, veiculoId: novoId(r.veiculoId) } : r));
+  }
+  dados.boletins = (dados.boletins || []).map((b) => (b.veiculoId
+    ? { ...b, veiculoId: novoId(b.veiculoId), id: `${b.mes}|${novoId(b.veiculoId)}` } : b));
+
+  const placaAntiga = (dados.perfil || [])[0]?.placaPadrao;
+  if (placaAntiga) await db.salvarPerfil({ placaPadrao: placaAntiga });
+  await db.importarDados(dados);
   await db.migrarParaVeiculos(); // backups antigos (sem veículos) são convertidos
+  await db.setConfig('ultimoBackup', json.geradoEm || new Date().toISOString());
 }

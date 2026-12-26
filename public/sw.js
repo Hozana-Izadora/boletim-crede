@@ -1,6 +1,6 @@
 // Service worker: guarda todos os arquivos do app para funcionar sem internet.
 // Ao alterar qualquer arquivo do app, aumente a versão abaixo.
-const CACHE = 'boletim-v2';
+const CACHE = 'boletim-v3';
 
 const ARQUIVOS = [
   './',
@@ -11,12 +11,15 @@ const ARQUIVOS = [
   './js/db.js',
   './js/utils.js',
   './js/backup.js',
+  './js/api.js',
+  './js/sync.js',
   './js/veiculos.js',
   './js/pdf.js',
   './js/views/home.js',
   './js/views/viagem.js',
   './js/views/mes.js',
   './js/views/config.js',
+  './js/views/agenda.js',
   './vendor/jspdf.umd.min.js',
   './vendor/jspdf.plugin.autotable.min.js',
   './img/brasao.png',
@@ -43,10 +46,13 @@ self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
-// Cache primeiro; se não estiver no cache, busca na rede
+// Cache primeiro; se não estiver no cache, busca na rede.
+// A API (/api/...) nunca usa cache: sempre vai ao servidor.
+const ESCOPO_API = new URL('./api/', self.registration.scope).href;
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
+  if (req.url.startsWith(ESCOPO_API)) return;
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;

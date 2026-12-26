@@ -1,0 +1,16 @@
+{
+  "name": "boletim-crede18-servidor",
+  "version": "2.0.0",
+  "private": true,
+  "description": "API e hospedagem do Boletim Diário de Tráfego - CREDE 18",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}

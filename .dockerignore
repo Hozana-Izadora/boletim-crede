@@ -1,0 +1,10 @@
+.git
+.env
+.vscode
+.claude
+modelos
+**/node_modules
+docker-compose*.yml
+Caddyfile
+README.md
+*.jpeg

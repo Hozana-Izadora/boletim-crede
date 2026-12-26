@@ -4,6 +4,8 @@ import {
   fmtKm, fmtLitros, ordenarViagens, esc, primeiroNome,
 } from '../utils.js';
 import { rotulo, icone } from '../veiculos.js';
+import { ehMinha } from '../utils.js';
+import { itemAgenda, ligarItens } from './agenda.js';
 
 /** Linha de viagem. "veiculo" é opcional: quando informado, mostra o apelido. */
 export function itemViagem(v, veiculo) {
@@ -26,15 +28,22 @@ export function itemViagem(v, veiculo) {
 export async function render(el) {
   const hoje = hojeISO();
   const mes = mesAtual();
-  const [perfil, viagensMes, abastMes, oleos, ultimoBackup, todas, veiculos] = await Promise.all([
+  const [perfil, viagensMes, abastMes, oleos, todas, veiculos, agenda] = await Promise.all([
     db.getPerfil(),
     db.doMes('viagens', mes),
     db.doMes('abastecimentos', mes),
     db.getAll('oleo'),
-    db.getConfig('ultimoBackup'),
     db.getAll('viagens'),
     db.getVeiculos(),
+    db.getAll('agenda'),
   ]);
+
+  // Próximas viagens agendadas para mim (ainda não registradas)
+  const realizadas = new Set(todas.map((v) => v.agendaId).filter(Boolean));
+  const minhasAgenda = agenda
+    .filter((a) => a.data >= hoje && ehMinha(a, perfil) && !realizadas.has(a.id))
+    .sort((a, b) => a.data.localeCompare(b.data) || (a.horaSaida || '').localeCompare(b.horaSaida || ''));
+  const proximas = minhasAgenda.slice(0, 3);
   const mapaV = new Map(veiculos.map((x) => [x.id, x]));
   const variosVeiculos = veiculos.length > 1;
   const veic = (v) => (variosVeiculos ? mapaV.get(v.veiculoId) : undefined);
@@ -65,13 +74,6 @@ export async function render(el) {
       Entregue o boletim de <b>${nomeMes(anterior)}</b> no primeiro dia útil do mês.
       <a class="btn-link" href="#/mes/${anterior}">Gerar PDF</a></div></div>`);
   }
-  const diasSemBackup = ultimoBackup ? Math.floor((Date.now() - new Date(ultimoBackup)) / 864e5) : null;
-  if (todas.length && (diasSemBackup == null || diasSemBackup >= 7)) {
-    avisos.push(`<div class="aviso"><span class="ic">☁️</span><div>
-      ${diasSemBackup == null ? 'Você ainda não fez backup.' : `Último backup há ${diasSemBackup} dias.`}
-      Salve no Google Drive para não perder os dados.
-      <a class="btn-link" href="#/config">Fazer backup</a></div></div>`);
-  }
 
   el.innerHTML = `
     <h1>Olá, ${esc(primeiroNome(perfil?.nome))}!</h1>
@@ -88,6 +90,16 @@ export async function render(el) {
     <a class="btn btn-grande" href="#/viagem/nova" style="margin-bottom:16px">＋ Nova viagem</a>
 
     ${avisos.join('')}
+
+    <section class="card card-agenda">
+      <div class="card-titulo"><h2>📅 Próximas viagens agendadas</h2>
+        <a class="btn-link" href="#/agenda">Agenda ›</a></div>
+      ${proximas.length
+        ? proximas.map((a) => itemAgenda(a, { perfil, realizadas, mostrarData: true })).join('')
+          + (minhasAgenda.length > proximas.length
+            ? `<p class="sub" style="margin:10px 0 0">+ ${minhasAgenda.length - proximas.length} na agenda</p>` : '')
+        : '<p class="vazio">Nenhuma viagem agendada para você.</p>'}
+    </section>
 
     <section class="card">
       <div class="card-titulo"><h2>Hoje</h2><span class="etiqueta">${dataBR(hoje).slice(0, 5)}</span></div>
@@ -122,4 +134,5 @@ export async function render(el) {
     <div class="aviso verde"><span class="ic">🔧</span>
       <div>Sempre olhar o <b>óleo do motor</b> e a <b>água do radiador</b>.</div></div>
   `;
+  ligarItens(el);
 }

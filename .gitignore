@@ -1,6 +1,13 @@
-# Fotos do modelo em papel (uso pessoal, não publicar)
-img/modelo.jpeg
-img/modelo-verso.jpeg
+# Fotos pessoais do modelo da folha (não publicar)
+modelos/
+*.jpeg
+
+# Configuração do servidor (senhas)
+.env
+docker-compose.override.yml
+
+# Dependências
+node_modules/
 
 # Sistema / editor
 Thumbs.db
